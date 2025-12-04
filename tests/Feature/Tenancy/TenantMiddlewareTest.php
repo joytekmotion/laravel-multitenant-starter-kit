@@ -20,7 +20,7 @@ afterEach(function () {
     }
 });
 
-it('tenant can be initialized programmatically', function () {
+test('tenant can be initialized programmatically', function () {
     $tenantId = 'middleware-'.uniqid();
     $tenant = createTenantWithDomain($tenantId, $tenantId.'.saas.test');
 
@@ -35,7 +35,7 @@ it('tenant can be initialized programmatically', function () {
     cleanupTenant($tenant);
 });
 
-it('tenant can be initialized from custom domain', function () {
+test('tenant can be initialized from custom domain', function () {
     $tenantId = 'middleware-custom-'.uniqid();
     $customDomain = 'middlewarecustom-'.uniqid().'.com';
     $tenant = createTenantWithDomain($tenantId, $customDomain);
@@ -51,7 +51,7 @@ it('tenant can be initialized from custom domain', function () {
     cleanupTenant($tenant);
 });
 
-it('tenant context provides access to tenant model', function () {
+test('tenant context provides access to tenant model', function () {
     $tenantId = 'context-'.uniqid();
     $tenant = createTenantWithDomain($tenantId, $tenantId.'.saas.test');
 
@@ -66,7 +66,7 @@ it('tenant context provides access to tenant model', function () {
     cleanupTenant($tenant);
 });
 
-it('domain model correctly resolves to tenant', function () {
+test('domain model correctly resolves to tenant', function () {
     $tenantId = 'domain-resolve-'.uniqid();
     $domainName = $tenantId.'.saas.test';
     $tenant = createTenantWithDomain($tenantId, $domainName);
@@ -80,7 +80,7 @@ it('domain model correctly resolves to tenant', function () {
     cleanupTenant($tenant);
 });
 
-it('request to invalid tenant domain returns error', function () {
+test('request to invalid tenant domain returns error', function () {
     // Without a valid tenant, the middleware should throw an exception
     $response = $this->get('http://invalid-'.uniqid().'.saas.test/dashboard');
 
@@ -88,7 +88,7 @@ it('request to invalid tenant domain returns error', function () {
     $response->assertStatus(500);
 });
 
-it('tenancy end resets context', function () {
+test('tenancy end resets context', function () {
     $tenantId = 'reset-'.uniqid();
     $tenant = createTenantWithDomain($tenantId, $tenantId.'.saas.test');
 
@@ -101,7 +101,7 @@ it('tenancy end resets context', function () {
     cleanupTenant($tenant);
 });
 
-it('multiple tenants can be initialized sequentially', function () {
+test('multiple tenants can be initialized sequentially', function () {
     $tenant1Id = 'seq1-'.uniqid();
     $tenant2Id = 'seq2-'.uniqid();
 

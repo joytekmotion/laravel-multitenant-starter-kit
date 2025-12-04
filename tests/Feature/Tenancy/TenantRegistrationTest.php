@@ -20,7 +20,7 @@ afterEach(function () {
     }
 });
 
-it('tenant can be created programmatically', function () {
+test('tenant can be created programmatically', function () {
     $tenantId = 'form-'.uniqid();
 
     $tenant = Tenant::create([
@@ -38,7 +38,7 @@ it('tenant can be created programmatically', function () {
     cleanupTenant($tenant);
 });
 
-it('subdomain validation enforces format', function () {
+test('subdomain validation enforces format', function () {
     // Test that subdomain follows proper naming rules
     $validSubdomains = ['valid-tenant', 'tenant123', 'my-company'];
     $invalidSubdomains = ['Invalid Tenant', 'tenant@123', 'tenant.com', ''];
@@ -52,7 +52,7 @@ it('subdomain validation enforces format', function () {
     }
 });
 
-it('duplicate subdomain is rejected', function () {
+test('duplicate subdomain is rejected', function () {
     $tenantId = 'duplicate-'.uniqid();
     $tenant1 = createTenantWithDomain($tenantId, $tenantId.'.saas.test');
 
@@ -69,7 +69,7 @@ it('duplicate subdomain is rejected', function () {
     cleanupTenant($tenant1);
 });
 
-it('email validation works', function () {
+test('email validation works', function () {
     $validEmails = ['test@example.com', 'user.name@company.co.uk', 'admin+tag@site.com'];
     $invalidEmails = ['invalid', 'invalid@', '@invalid.com', 'invalid@.com'];
 
@@ -82,7 +82,7 @@ it('email validation works', function () {
     }
 });
 
-it('name is required for tenant creation', function () {
+test('name is required for tenant creation', function () {
     expect(function () {
         Tenant::create([
             'id' => 'no-name-'.uniqid(),
@@ -91,7 +91,7 @@ it('name is required for tenant creation', function () {
     })->toThrow(Exception::class);
 });
 
-it('tenant creation sets up all required attributes', function () {
+test('tenant creation sets up all required attributes', function () {
     $tenantId = 'success-'.uniqid();
 
     $tenant = Tenant::create([
@@ -109,7 +109,7 @@ it('tenant creation sets up all required attributes', function () {
     cleanupTenant($tenant);
 });
 
-it('tenant database is configured with correct prefix', function () {
+test('tenant database is configured with correct prefix', function () {
     $tenantId = 'db-create-'.uniqid();
 
     $tenant = Tenant::create([
@@ -131,7 +131,7 @@ it('tenant database is configured with correct prefix', function () {
     cleanupTenant($tenant);
 });
 
-it('custom domain can be registered for tenant', function () {
+test('custom domain can be registered for tenant', function () {
     $tenantId = 'custom-reg-'.uniqid();
     $customDomain = 'customreg-'.uniqid().'.com';
 
@@ -151,7 +151,7 @@ it('custom domain can be registered for tenant', function () {
     cleanupTenant($tenant);
 });
 
-it('tenant can have optional plan attribute', function () {
+test('tenant can have optional plan attribute', function () {
     $tenantId = 'plan-'.uniqid();
 
     $tenant = Tenant::create([

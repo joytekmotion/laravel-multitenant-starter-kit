@@ -20,7 +20,7 @@ afterEach(function () {
     }
 });
 
-it('can be created with all custom attributes', function () {
+test('tenant can be created with all custom attributes', function () {
     $tenantId = 'custom-'.uniqid();
     $trialEndsAt = now()->addDays(14);
 
@@ -42,7 +42,7 @@ it('can be created with all custom attributes', function () {
     cleanupTenant($tenant);
 });
 
-it('database is configured correctly on creation', function () {
+test('tenant database is configured correctly on creation', function () {
     $tenantId = 'auto-db-'.uniqid();
 
     $tenant = Tenant::create([
@@ -64,7 +64,7 @@ it('database is configured correctly on creation', function () {
     cleanupTenant($tenant);
 });
 
-it('domain can be attached', function () {
+test('domain can be attached to tenant', function () {
     $tenantId = 'domain-'.uniqid();
 
     $tenant = Tenant::create([
@@ -82,7 +82,7 @@ it('domain can be attached', function () {
     cleanupTenant($tenant);
 });
 
-it('can have multiple domains (subdomain + custom domain)', function () {
+test('tenant can have multiple domains (subdomain + custom domain)', function () {
     $tenantId = 'multi-domain-'.uniqid();
 
     $tenant = Tenant::create([
@@ -101,7 +101,7 @@ it('can have multiple domains (subdomain + custom domain)', function () {
     cleanupTenant($tenant);
 });
 
-it('can be updated', function () {
+test('tenant can be updated', function () {
     $tenantId = 'update-'.uniqid();
 
     $tenant = Tenant::create([
@@ -125,7 +125,7 @@ it('can be updated', function () {
     cleanupTenant($tenant);
 });
 
-it('deletion removes tenant from database', function () {
+test('tenant deletion removes tenant from database', function () {
     $tenantId = 'delete-'.uniqid();
 
     $tenant = Tenant::create([
@@ -143,7 +143,7 @@ it('deletion removes tenant from database', function () {
     expect(Tenant::find($tenantId))->toBeNull();
 });
 
-it('deletion cascades to domains', function () {
+test('tenant deletion cascades to domains', function () {
     $tenantId = 'cascade-'.uniqid();
 
     $tenant = Tenant::create([
@@ -164,7 +164,7 @@ it('deletion cascades to domains', function () {
     expect($domains)->toHaveCount(0);
 });
 
-it('trial_ends_at is properly cast', function () {
+test('tenant trial_ends_at is properly cast', function () {
     $tenantId = 'cast-'.uniqid();
 
     $tenant = Tenant::create([
@@ -180,7 +180,7 @@ it('trial_ends_at is properly cast', function () {
     cleanupTenant($tenant);
 });
 
-it('tenant can store additional data via attributes', function () {
+test('tenant can store additional data via attributes', function () {
     $tenantId = 'attr-'.uniqid();
 
     $tenant = Tenant::create([

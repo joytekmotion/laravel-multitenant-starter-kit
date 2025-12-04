@@ -19,7 +19,7 @@ afterEach(function () {
     }
 });
 
-it('user can be created in tenant context', function () {
+test('user can be created in tenant context', function () {
     $tenantId = 'register-'.uniqid();
     $tenant = createTenantWithDomain($tenantId, $tenantId.'.saas.test');
 
@@ -38,7 +38,7 @@ it('user can be created in tenant context', function () {
     cleanupTenant($tenant);
 });
 
-it('user can login in tenant context', function () {
+test('user can login in tenant context', function () {
     $tenantId = 'login-'.uniqid();
     $tenant = createTenantWithDomain($tenantId, $tenantId.'.saas.test');
 
@@ -58,7 +58,7 @@ it('user can login in tenant context', function () {
     cleanupTenant($tenant);
 });
 
-it('user from tenant A cannot access tenant B', function () {
+test('user from tenant A cannot access tenant B', function () {
     $tenantAId = 'tenant-a-auth-'.uniqid();
     $tenantBId = 'tenant-b-auth-'.uniqid();
 
@@ -86,7 +86,7 @@ it('user from tenant A cannot access tenant B', function () {
     cleanupTenant($tenantB);
 });
 
-it('users in different tenants can have same primary key', function () {
+test('users in different tenants can have same primary key', function () {
     $tenant1Id = 'session1-'.uniqid();
     $tenant2Id = 'session2-'.uniqid();
 
@@ -123,7 +123,7 @@ it('users in different tenants can have same primary key', function () {
     cleanupTenant($tenant2);
 });
 
-it('logout works in tenant context', function () {
+test('logout works in tenant context', function () {
     $tenantId = 'logout-'.uniqid();
     $tenant = createTenantWithDomain($tenantId, $tenantId.'.saas.test');
 
@@ -145,7 +145,7 @@ it('logout works in tenant context', function () {
     cleanupTenant($tenant);
 });
 
-it('authentication works with user factory', function () {
+test('authentication works with user factory', function () {
     $tenantId = 'auth-factory-'.uniqid();
     $tenant = createTenantWithDomain($tenantId, $tenantId.'.saas.test');
 
@@ -161,7 +161,7 @@ it('authentication works with user factory', function () {
     cleanupTenant($tenant);
 });
 
-it('multiple users can exist in same tenant', function () {
+test('multiple users can exist in same tenant', function () {
     $tenantId = 'multi-user-'.uniqid();
     $tenant = createTenantWithDomain($tenantId, $tenantId.'.saas.test');
 

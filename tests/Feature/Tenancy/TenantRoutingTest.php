@@ -21,7 +21,7 @@ afterEach(function () {
     }
 });
 
-it('subdomain tenant is identified correctly', function () {
+test('subdomain tenant is identified correctly', function () {
     $tenantId = 'routing-'.uniqid();
     $tenant = createTenantWithDomain($tenantId, $tenantId.'.saas.test');
 
@@ -33,7 +33,7 @@ it('subdomain tenant is identified correctly', function () {
     cleanupTenant($tenant);
 });
 
-it('custom domain tenant is identified correctly', function () {
+test('custom domain tenant is identified correctly', function () {
     $tenantId = 'custom-'.uniqid();
     $customDomain = 'mycustomdomain-'.uniqid().'.com';
     $tenant = createTenantWithDomain($tenantId, $customDomain);
@@ -46,19 +46,19 @@ it('custom domain tenant is identified correctly', function () {
     cleanupTenant($tenant);
 });
 
-it('unknown subdomain cannot be resolved', function () {
+test('unknown subdomain cannot be resolved', function () {
     // Verify non-existent domain returns null
     $domain = Domain::where('domain', 'nonexistent-'.uniqid().'.saas.test')->first();
     expect($domain)->toBeNull();
 });
 
-it('unknown custom domain cannot be resolved', function () {
+test('unknown custom domain cannot be resolved', function () {
     // Verify non-existent custom domain returns null
     $domain = Domain::where('domain', 'unknowndomain-'.uniqid().'.com')->first();
     expect($domain)->toBeNull();
 });
 
-it('tenant context enables authenticated user access', function () {
+test('tenant context enables authenticated user access', function () {
     $tenantId = 'dashboard-'.uniqid();
     $tenant = createTenantWithDomain($tenantId, $tenantId.'.saas.test');
 
@@ -84,7 +84,7 @@ it('tenant context enables authenticated user access', function () {
     cleanupTenant($tenant);
 });
 
-it('custom domain tenant context works with authentication', function () {
+test('custom domain tenant context works with authentication', function () {
     $tenantId = 'custom-dashboard-'.uniqid();
     $customDomain = 'customdashboard-'.uniqid().'.com';
     $tenant = createTenantWithDomain($tenantId, $customDomain);
@@ -111,7 +111,7 @@ it('custom domain tenant context works with authentication', function () {
     cleanupTenant($tenant);
 });
 
-it('tenant can have both subdomain and custom domain', function () {
+test('tenant can have both subdomain and custom domain', function () {
     $tenantId = 'dual-'.uniqid();
     $customDomain = 'dualaccess-'.uniqid().'.com';
 
@@ -137,7 +137,7 @@ it('tenant can have both subdomain and custom domain', function () {
     cleanupTenant($tenant);
 });
 
-it('tenant routes contain dashboard', function () {
+test('tenant routes contain dashboard', function () {
     $tenantId = 'separate-routes-'.uniqid();
     $tenant = createTenantWithDomain($tenantId, $tenantId.'.saas.test');
 
@@ -150,7 +150,7 @@ it('tenant routes contain dashboard', function () {
     cleanupTenant($tenant);
 });
 
-it('domain lookup returns correct tenant', function () {
+test('domain lookup returns correct tenant', function () {
     $tenantId = 'lookup-'.uniqid();
     $domainName = $tenantId.'.saas.test';
     $tenant = createTenantWithDomain($tenantId, $domainName);

@@ -19,7 +19,7 @@ afterEach(function () {
     }
 });
 
-it('database uses correct naming prefix', function () {
+test('database uses correct naming prefix', function () {
     $tenantId = 'prefix-'.uniqid();
     $tenant = createTenantWithDomain($tenantId);
 
@@ -31,7 +31,7 @@ it('database uses correct naming prefix', function () {
     cleanupTenant($tenant);
 });
 
-it('database is isolated from central database', function () {
+test('database is isolated from central database', function () {
     $tenant = createTenantWithDomain('isolated-'.uniqid());
 
     tenancy()->initialize($tenant);
@@ -47,7 +47,7 @@ it('database is isolated from central database', function () {
     cleanupTenant($tenant);
 });
 
-it('data in one tenant is not visible to another tenant', function () {
+test('data in one tenant is not visible to another tenant', function () {
     $tenant1 = createTenantWithDomain('tenant1-'.uniqid());
     $tenant2 = createTenantWithDomain('tenant2-'.uniqid());
 
@@ -77,7 +77,7 @@ it('data in one tenant is not visible to another tenant', function () {
     cleanupTenant($tenant2);
 });
 
-it('migrations run on tenant database (users table exists)', function () {
+test('migrations run on tenant database (users table exists)', function () {
     $tenant = createTenantWithDomain('migration-'.uniqid());
 
     $tenant->run(function () {
@@ -90,7 +90,7 @@ it('migrations run on tenant database (users table exists)', function () {
     cleanupTenant($tenant);
 });
 
-it('user created in tenant A is not visible in tenant B', function () {
+test('user created in tenant A is not visible in tenant B', function () {
     $tenantA = createTenantWithDomain('tenant-a-'.uniqid());
     $tenantB = createTenantWithDomain('tenant-b-'.uniqid());
 
@@ -130,7 +130,7 @@ it('user created in tenant A is not visible in tenant B', function () {
     cleanupTenant($tenantB);
 });
 
-it('central database tables remain separate', function () {
+test('central database tables remain separate', function () {
     $tenant = createTenantWithDomain('separate-'.uniqid());
 
     // Central database should have tenants table
@@ -148,7 +148,7 @@ it('central database tables remain separate', function () {
     cleanupTenant($tenant);
 });
 
-it('switching tenancy context changes database connection', function () {
+test('switching tenancy context changes database connection', function () {
     $tenant1 = createTenantWithDomain('switch1-'.uniqid());
     $tenant2 = createTenantWithDomain('switch2-'.uniqid());
 
