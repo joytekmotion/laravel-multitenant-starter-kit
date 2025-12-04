@@ -13,6 +13,17 @@
 
 pest()->extend(Tests\TestCase::class)
     ->use(Illuminate\Foundation\Testing\RefreshDatabase::class)
+    ->beforeEach(function () {
+        // Clean up tenant database files before each test
+        if (str_contains($this->name(), 'Tenancy')) {
+            $files = glob(database_path('tenant_*'));
+            foreach ($files as $file) {
+                if (is_file($file)) {
+                    @unlink($file);
+                }
+            }
+        }
+    })
     ->in('Feature');
 
 /*
@@ -44,4 +55,41 @@ expect()->extend('toBeOne', function () {
 function something()
 {
     // ..
+}
+
+function createTenantWithDomain(?string $id = null, ?string $domain = null): \App\Models\Tenant
+{
+    $id = $id ?? 'tenant-'.uniqid();
+
+    $tenant = \App\Models\Tenant::create([
+        'id' => $id,
+        'name' => "Tenant {$id}",
+        'email' => "{$id}@test.com",
+    ]);
+
+    $domain = $domain ?? "{$id}.saas.test";
+    $tenant->domains()->create(['domain' => $domain]);
+
+    return $tenant;
+}
+
+function cleanupTenant(\App\Models\Tenant $tenant): void
+{
+    $tenantId = $tenant->id;
+    $databasePath = database_path('tenant_'.$tenantId);
+
+    if (tenancy()->initialized) {
+        tenancy()->end();
+    }
+
+    try {
+        $tenant->delete();
+    } catch (\Exception $e) {
+        // Tenant might already be deleted
+    }
+
+    // Ensure the database file is removed
+    if (file_exists($databasePath)) {
+        @unlink($databasePath);
+    }
 }

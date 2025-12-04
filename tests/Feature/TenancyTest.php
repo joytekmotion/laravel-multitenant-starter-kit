@@ -49,3 +49,16 @@ test('tenant custom columns are defined', function () {
     expect($columns)->toContain('plan');
     expect($columns)->toContain('trial_ends_at');
 });
+
+test('tenant database name uses correct prefix', function () {
+    $tenant = Tenant::factory()->create([
+        'id' => 'acme-corp',
+    ]);
+
+    $databaseName = $tenant->database()->getName();
+
+    expect($databaseName)->toBe('tenant_acme-corp')
+        ->and($databaseName)->toStartWith('tenant_');
+
+    $tenant->delete();
+});
