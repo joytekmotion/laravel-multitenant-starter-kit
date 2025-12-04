@@ -16,10 +16,11 @@ class CreateTenantsTable extends Migration
         Schema::create('tenants', function (Blueprint $table) {
             $table->string('id')->primary();
             $table->string('name');
-            $table->string('email')->nullable();
-            $table->string('plan')->default('trial');
-            $table->timestamp('trial_ends_at')->nullable();
+            $table->string('slug')->unique();
             $table->json('data')->nullable();
+            $table->foreignId('plan_id')->nullable()->constrained('plans')->nullOnDelete();
+            $table->timestamp('trial_ends_at')->nullable();
+            $table->boolean('is_active')->default(true);
             $table->timestamps();
         });
     }
