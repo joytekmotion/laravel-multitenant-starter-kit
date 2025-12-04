@@ -2,10 +2,18 @@
 
 declare(strict_types=1);
 
+use App\Livewire\Auth\ConfirmPassword;
+use App\Livewire\Auth\ForgotPassword;
+use App\Livewire\Auth\Login;
+use App\Livewire\Auth\Register;
+use App\Livewire\Auth\ResetPassword;
+use App\Livewire\Auth\TwoFactorChallenge;
+use App\Livewire\Auth\VerifyEmail;
 use App\Livewire\Settings\Appearance;
 use App\Livewire\Settings\Password;
 use App\Livewire\Settings\Profile;
 use App\Livewire\Settings\TwoFactor;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 use Laravel\Fortify\Features;
 
@@ -20,11 +28,46 @@ use Laravel\Fortify\Features;
 |
 */
 
+// Guest routes (unauthenticated users only)
+Route::middleware(['guest:tenant'])->group(function () {
+    Route::get('login', Login::class)->name('login');
+    Route::get('register', Register::class)->name('register');
+    Route::get('forgot-password', ForgotPassword::class)->name('password.request');
+    Route::get('reset-password/{token}', ResetPassword::class)->name('password.reset');
+});
+
+// Two-factor challenge (requires partial authentication)
+Route::get('two-factor-challenge', TwoFactorChallenge::class)
+    ->middleware('guest:tenant')
+    ->name('two-factor.login');
+
+// Routes requiring authentication
+Route::middleware(['auth:tenant'])->group(function () {
+    // Email verification
+    Route::get('verify-email', VerifyEmail::class)
+        ->name('verification.notice');
+
+    // Password confirmation
+    Route::get('confirm-password', ConfirmPassword::class)
+        ->name('password.confirm');
+
+    // Logout
+    Route::post('logout', function () {
+        Auth::guard('tenant')->logout();
+        session()->invalidate();
+        session()->regenerateToken();
+
+        return redirect('/');
+    })->name('logout');
+});
+
+// Dashboard (requires verified email)
 Route::view('dashboard', 'dashboard')
-    ->middleware(['auth', 'verified'])
+    ->middleware(['auth:tenant', 'verified'])
     ->name('dashboard');
 
-Route::middleware(['auth'])->group(function () {
+// Settings routes
+Route::middleware(['auth:tenant'])->group(function () {
     Route::redirect('settings', 'settings/profile');
 
     Route::get('settings/profile', Profile::class)->name('profile.edit');
