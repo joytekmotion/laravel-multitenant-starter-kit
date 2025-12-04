@@ -6,13 +6,13 @@ test('tenant can be created via factory', function () {
     $tenant = Tenant::factory()->make([
         'id' => 'test-company',
         'name' => 'Test Company',
-        'email' => 'test@example.com',
+        'slug' => 'test-company',
     ]);
 
     expect($tenant->id)->toBe('test-company');
     expect($tenant->name)->toBe('Test Company');
-    expect($tenant->email)->toBe('test@example.com');
-    expect($tenant->plan)->toBe('trial');
+    expect($tenant->slug)->toBe('test-company');
+    expect($tenant->is_active)->toBeTrue();
     expect($tenant->trial_ends_at)->not->toBeNull();
 });
 
@@ -20,14 +20,15 @@ test('tenant model has correct attributes', function () {
     $tenant = new Tenant;
     $tenant->id = 'demo-tenant';
     $tenant->name = 'Demo Tenant';
-    $tenant->email = 'demo@tenant.com';
-    $tenant->plan = 'trial';
+    $tenant->slug = 'demo-tenant';
+    $tenant->is_active = true;
     $tenant->trial_ends_at = now()->addDays(14);
     $tenant->saveQuietly();
 
     expect($tenant->id)->toBe('demo-tenant');
-    expect($tenant->plan)->toBe('trial');
-    expect($tenant->getCustomColumns())->toContain('id', 'name', 'email', 'plan', 'trial_ends_at');
+    expect($tenant->slug)->toBe('demo-tenant');
+    expect($tenant->is_active)->toBeTrue();
+    expect($tenant->getCustomColumns())->toContain('id', 'name', 'slug', 'is_active', 'trial_ends_at');
 });
 
 test('tenant factory generates valid data', function () {
@@ -35,8 +36,8 @@ test('tenant factory generates valid data', function () {
 
     expect($tenant->id)->not->toBeNull();
     expect($tenant->name)->not->toBeNull();
-    expect($tenant->email)->toContain('@');
-    expect($tenant->plan)->toBe('trial');
+    expect($tenant->slug)->not->toBeNull();
+    expect($tenant->is_active)->toBeTrue();
     expect($tenant->trial_ends_at)->toBeInstanceOf(\Illuminate\Support\Carbon::class);
 });
 
@@ -45,14 +46,15 @@ test('tenant custom columns are defined', function () {
 
     expect($columns)->toContain('id');
     expect($columns)->toContain('name');
-    expect($columns)->toContain('email');
-    expect($columns)->toContain('plan');
+    expect($columns)->toContain('slug');
+    expect($columns)->toContain('is_active');
     expect($columns)->toContain('trial_ends_at');
 });
 
 test('tenant database name uses correct prefix', function () {
     $tenant = Tenant::factory()->create([
         'id' => 'acme-corp',
+        'slug' => 'acme-corp',
     ]);
 
     $databaseName = $tenant->database()->getName();

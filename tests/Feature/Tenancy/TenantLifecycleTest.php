@@ -27,15 +27,15 @@ test('tenant can be created with all custom attributes', function () {
     $tenant = Tenant::create([
         'id' => $tenantId,
         'name' => 'Custom Tenant',
-        'email' => 'custom@tenant.com',
-        'plan' => 'premium',
+        'slug' => $tenantId,
+        'is_active' => true,
         'trial_ends_at' => $trialEndsAt,
     ]);
 
     expect($tenant->id)->toBe($tenantId)
         ->and($tenant->name)->toBe('Custom Tenant')
-        ->and($tenant->email)->toBe('custom@tenant.com')
-        ->and($tenant->plan)->toBe('premium')
+        ->and($tenant->slug)->toBe($tenantId)
+        ->and($tenant->is_active)->toBeTrue()
         ->and($tenant->trial_ends_at)->toBeInstanceOf(Carbon::class)
         ->and($tenant->trial_ends_at->format('Y-m-d'))->toBe($trialEndsAt->format('Y-m-d'));
 
@@ -48,7 +48,7 @@ test('tenant database is configured correctly on creation', function () {
     $tenant = Tenant::create([
         'id' => $tenantId,
         'name' => 'Auto DB Tenant',
-        'email' => 'autodb@tenant.com',
+        'slug' => $tenantId,
     ]);
 
     $databaseName = $tenant->database()->getName();
@@ -70,7 +70,7 @@ test('domain can be attached to tenant', function () {
     $tenant = Tenant::create([
         'id' => $tenantId,
         'name' => 'Domain Tenant',
-        'email' => 'domain@tenant.com',
+        'slug' => $tenantId,
     ]);
 
     $domain = $tenant->domains()->create(['domain' => $tenantId.'.saas.test']);
@@ -88,7 +88,7 @@ test('tenant can have multiple domains (subdomain + custom domain)', function ()
     $tenant = Tenant::create([
         'id' => $tenantId,
         'name' => 'Multi Domain Tenant',
-        'email' => 'multi@tenant.com',
+        'slug' => $tenantId,
     ]);
 
     $tenant->domains()->create(['domain' => $tenantId.'.saas.test']);
@@ -107,20 +107,20 @@ test('tenant can be updated', function () {
     $tenant = Tenant::create([
         'id' => $tenantId,
         'name' => 'Original Name',
-        'email' => 'original@tenant.com',
-        'plan' => 'trial',
+        'slug' => $tenantId,
+        'is_active' => false,
     ]);
 
     $tenant->update([
         'name' => 'Updated Name',
-        'plan' => 'premium',
+        'is_active' => true,
     ]);
 
     $tenant->refresh();
 
     expect($tenant->name)->toBe('Updated Name')
-        ->and($tenant->plan)->toBe('premium')
-        ->and($tenant->email)->toBe('original@tenant.com');
+        ->and($tenant->is_active)->toBeTrue()
+        ->and($tenant->slug)->toBe($tenantId);
 
     cleanupTenant($tenant);
 });
@@ -131,7 +131,7 @@ test('tenant deletion removes tenant from database', function () {
     $tenant = Tenant::create([
         'id' => $tenantId,
         'name' => 'Delete Tenant',
-        'email' => 'delete@tenant.com',
+        'slug' => $tenantId,
     ]);
 
     // Verify tenant exists
@@ -149,7 +149,7 @@ test('tenant deletion cascades to domains', function () {
     $tenant = Tenant::create([
         'id' => $tenantId,
         'name' => 'Cascade Tenant',
-        'email' => 'cascade@tenant.com',
+        'slug' => $tenantId,
     ]);
 
     $tenant->domains()->create(['domain' => $tenantId.'.saas.test']);
@@ -170,7 +170,7 @@ test('tenant trial_ends_at is properly cast', function () {
     $tenant = Tenant::create([
         'id' => $tenantId,
         'name' => 'Cast Tenant',
-        'email' => 'cast@tenant.com',
+        'slug' => $tenantId,
         'trial_ends_at' => '2025-12-31 23:59:59',
     ]);
 
@@ -180,23 +180,25 @@ test('tenant trial_ends_at is properly cast', function () {
     cleanupTenant($tenant);
 });
 
-test('tenant can store additional data via attributes', function () {
+test('tenant can store additional data via data attribute', function () {
     $tenantId = 'attr-'.uniqid();
 
     $tenant = Tenant::create([
         'id' => $tenantId,
         'name' => 'Attr Tenant',
-        'email' => 'attr@tenant.com',
+        'slug' => $tenantId,
+        'data' => [
+            'custom_key' => 'custom_value',
+            'settings' => ['theme' => 'dark'],
+        ],
     ]);
-
-    // Store additional data using setAttribute
-    $tenant->setAttribute('custom_key', 'custom_value');
-    $tenant->save();
 
     $tenant->refresh();
 
-    // Access via getAttribute
-    expect($tenant->getAttribute('custom_key'))->toBe('custom_value');
+    // Access via data attribute
+    expect($tenant->data)->toBeArray()
+        ->and($tenant->data['custom_key'])->toBe('custom_value')
+        ->and($tenant->data['settings']['theme'])->toBe('dark');
 
     cleanupTenant($tenant);
 });

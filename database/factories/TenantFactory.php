@@ -12,14 +12,30 @@ class TenantFactory extends Factory
     public function definition(): array
     {
         $company = fake()->company();
-        $subdomain = str($company)->slug()->lower()->toString();
+        $slug = str($company)->slug()->lower()->toString().'-'.fake()->randomNumber(3);
 
         return [
-            'id' => $subdomain.'-'.fake()->randomNumber(3),
+            'id' => $slug,
             'name' => $company,
-            'email' => fake()->companyEmail(),
-            'plan' => 'trial',
+            'slug' => $slug,
+            'data' => null,
+            'plan_id' => null,
             'trial_ends_at' => now()->addDays(14),
+            'is_active' => true,
         ];
+    }
+
+    public function inactive(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'is_active' => false,
+        ]);
+    }
+
+    public function trialExpired(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'trial_ends_at' => now()->subDays(1),
+        ]);
     }
 }

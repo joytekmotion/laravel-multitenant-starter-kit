@@ -118,7 +118,7 @@ test('tenant can have both subdomain and custom domain', function () {
     $tenant = Tenant::create([
         'id' => $tenantId,
         'name' => 'Dual Access Tenant',
-        'email' => 'dual@tenant.com',
+        'slug' => $tenantId,
     ]);
 
     // Add both subdomain and custom domain
