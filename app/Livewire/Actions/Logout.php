@@ -12,7 +12,9 @@ class Logout
      */
     public function __invoke()
     {
-        Auth::guard('web')->logout();
+        $guard = tenancy()->initialized ? 'tenant' : 'web';
+
+        Auth::guard($guard)->logout();
 
         Session::invalidate();
         Session::regenerateToken();
