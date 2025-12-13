@@ -1,7 +1,7 @@
 <?php
 
-use App\Models\User;
 use Laravel\Fortify\Features;
+use Modules\User\Models\User;
 
 test('two factor challenge redirects to login when not authenticated', function () {
     if (! Features::canManageTwoFactorAuthentication()) {

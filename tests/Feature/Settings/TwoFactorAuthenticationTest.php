@@ -1,8 +1,8 @@
 <?php
 
-use App\Models\User;
 use Laravel\Fortify\Features;
 use Livewire\Livewire;
+use Modules\User\Models\User;
 
 beforeEach(function () {
     if (! Features::canManageTwoFactorAuthentication()) {

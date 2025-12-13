@@ -64,4 +64,12 @@ class User extends Authenticatable
     {
         return $this->hasMany(Tenant::class);
     }
+
+    /**
+     * Create a new factory instance for the model.
+     */
+    protected static function newFactory(): \Modules\User\Database\Factories\UserFactory
+    {
+        return \Modules\User\Database\Factories\UserFactory::new();
+    }
 }

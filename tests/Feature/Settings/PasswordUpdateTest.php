@@ -1,9 +1,9 @@
 <?php
 
 use App\Livewire\Settings\Password;
-use App\Models\User;
 use Illuminate\Support\Facades\Hash;
 use Livewire\Livewire;
+use Modules\User\Models\User;
 
 test('password can be updated', function () {
     $user = User::factory()->create([

@@ -2,13 +2,8 @@
 
 declare(strict_types=1);
 
-use App\Livewire\Settings\Appearance;
-use App\Livewire\Settings\Password;
-use App\Livewire\Settings\Profile;
-use App\Livewire\Settings\TwoFactor;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
-use Laravel\Fortify\Features;
 use Modules\Auth\Livewire\Tenant\ConfirmPassword;
 use Modules\Auth\Livewire\Tenant\ForgotPassword;
 use Modules\Auth\Livewire\Tenant\Login;
@@ -25,6 +20,9 @@ use Modules\Auth\Livewire\Tenant\VerifyEmail;
 | Here you can register the tenant routes for your application.
 | These routes are loaded by the TenancyServiceProvider and are
 | automatically wrapped with tenancy middleware.
+|
+| Note: Tenant users use the Filament TenantPanel for dashboard and settings.
+| These routes handle authentication before users reach the Filament panel.
 |
 */
 
@@ -61,27 +59,7 @@ Route::middleware(['auth:tenant'])->group(function () {
     })->name('logout');
 });
 
-// Dashboard (requires verified email)
-Route::view('dashboard', 'dashboard')
-    ->middleware(['auth:tenant', 'verified'])
-    ->name('dashboard');
-
-// Settings routes
-Route::middleware(['auth:tenant'])->group(function () {
-    Route::redirect('settings', 'settings/profile');
-
-    Route::get('settings/profile', Profile::class)->name('profile.edit');
-    Route::get('settings/password', Password::class)->name('user-password.edit');
-    Route::get('settings/appearance', Appearance::class)->name('appearance.edit');
-
-    Route::get('settings/two-factor', TwoFactor::class)
-        ->middleware(
-            when(
-                Features::canManageTwoFactorAuthentication()
-                    && Features::optionEnabled(Features::twoFactorAuthentication(), 'confirmPassword'),
-                ['password.confirm'],
-                [],
-            ),
-        )
-        ->name('two-factor.show');
-});
+// Dashboard - redirect to Filament tenant panel
+Route::get('dashboard', function () {
+    return redirect('/');
+})->middleware(['auth:tenant', 'verified'])->name('dashboard');
