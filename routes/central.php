@@ -9,9 +9,14 @@ use Illuminate\Support\Facades\Route;
 |--------------------------------------------------------------------------
 |
 | Routes for the central domain (non-tenant).
-| The User panel (Filament) handles auth routes at /login, /dashboard, etc.
+| The User panel (Filament) handles auth routes at /app/login, /app, etc.
 |
 */
+
+// Public home page
+Route::get('/', function () {
+    return view('welcome');
+})->name('home');
 
 // Tenant registration (for creating new tenants)
 Route::middleware(['guest'])->group(function () {

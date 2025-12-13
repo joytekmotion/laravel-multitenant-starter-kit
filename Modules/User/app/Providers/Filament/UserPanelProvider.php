@@ -24,7 +24,7 @@ class UserPanelProvider extends PanelProvider
         return $panel
             ->default()
             ->id('user')
-            ->path('')
+            ->path('app')
             ->domain(config('app.domain', 'saas.test'))
             ->authGuard('web')
             ->login(\Modules\Auth\Livewire\Central\Login::class)
