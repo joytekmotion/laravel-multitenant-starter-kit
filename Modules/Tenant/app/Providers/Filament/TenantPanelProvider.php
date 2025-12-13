@@ -23,7 +23,8 @@ class TenantPanelProvider extends PanelProvider
     {
         return $panel
             ->id('tenant')
-            ->path('')  // Root path on tenant subdomain
+            ->path('')
+            ->domain('{subdomain}.'.config('app.domain', 'saas.test'))
             ->authGuard('tenant')
             ->login(\Modules\Auth\Livewire\Tenant\Login::class)
             ->registration(\Modules\Auth\Livewire\Tenant\Register::class)

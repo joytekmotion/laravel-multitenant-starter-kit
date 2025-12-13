@@ -31,20 +31,18 @@ class RouteServiceProvider extends ServiceProvider
     /**
      * Define the auth routes based on tenant context.
      *
-     * These routes load different files based on whether we're in a tenant or central context.
+     * Central auth routes are NOT loaded here because the Filament User panel
+     * handles authentication at /login using Modules\Auth\Livewire\Central\Login.
+     *
+     * Tenant auth routes are loaded via TenancyServiceProvider (routes/tenant.php).
      */
     protected function mapAuthRoutes(): void
     {
-        // Determine which routes to load based on tenant context
-        $isTenantContext = function_exists('tenant') && tenant();
-
-        if ($isTenantContext) {
-            // Load tenant auth routes (includes registration)
-            Route::group([], module_path($this->name, '/routes/tenant.php'));
-        } else {
-            // Load central auth routes (no registration - users created by super admins)
-            Route::group([], module_path($this->name, '/routes/central.php'));
-        }
+        // Auth routes are handled by:
+        // - Central: Filament User panel (configured in UserPanelProvider)
+        // - Tenant: routes/tenant.php (loaded by TenancyServiceProvider)
+        //
+        // We don't load auth routes here to avoid conflicts with Filament.
     }
 
     /**
