@@ -36,6 +36,18 @@ class CoreServiceProvider extends ServiceProvider
     {
         $this->app->register(EventServiceProvider::class);
         $this->app->register(RouteServiceProvider::class);
+
+        // Register Core module bindings
+        $this->registerCoreBindings();
+    }
+
+    /**
+     * Register Core module bindings.
+     */
+    protected function registerCoreBindings(): void
+    {
+        // Register shared services and contracts here
+        // Example: $this->app->singleton(Contract::class, Implementation::class);
     }
 
     /**
