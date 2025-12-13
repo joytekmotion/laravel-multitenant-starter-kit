@@ -48,6 +48,13 @@ class CoreServiceProvider extends ServiceProvider
     {
         // Register shared services and contracts here
         // Example: $this->app->singleton(Contract::class, Implementation::class);
+
+        // Register AppUser facade binding
+        $this->app->bind('appuser', function ($app) {
+            $modelClass = \Modules\Core\Services\TenancyHelper::getAppUserModel();
+
+            return new $modelClass;
+        });
     }
 
     /**

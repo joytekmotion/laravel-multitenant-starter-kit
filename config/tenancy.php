@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 return [
+    'enabled' => env('TENANCY_ENABLED', true),
+
     'tenant_model' => \Modules\Tenant\Models\Tenant::class,
     'id_generator' => Stancl\Tenancy\UUIDGenerator::class,
 
