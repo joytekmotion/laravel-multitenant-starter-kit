@@ -15,8 +15,6 @@ class TenantUser extends Authenticatable
 {
     use CausesActivity, HasApiTokens, HasFactory, HasInitials, HasRoles, Notifiable, TwoFactorAuthenticatable;
 
-    protected $table = 'users';
-
     protected $fillable = [
         'name',
         'email',
@@ -41,5 +39,38 @@ class TenantUser extends Authenticatable
     protected static function newFactory()
     {
         return \Modules\Tenant\Database\Factories\TenantUserFactory::new();
+    }
+
+    /**
+     * Get the table associated with the model.
+     *
+     * In single-tenant mode, uses 'tenant_users' table in central database
+     * to avoid conflict with central 'users' table (for User model).
+     * In multi-tenant mode, uses 'users' table in tenant database.
+     */
+    public function getTable(): string
+    {
+        if (! config('tenancy.enabled')) {
+            return 'tenant_users';
+        }
+
+        return 'users';
+    }
+
+    /**
+     * Get the database connection for the model.
+     *
+     * In single-tenant mode, uses the central database connection
+     * to avoid tenant database initialization.
+     * In multi-tenant mode, defers to parent implementation which
+     * uses the tenant-specific connection when tenancy is bootstrapped.
+     */
+    public function getConnectionName(): ?string
+    {
+        if (! config('tenancy.enabled')) {
+            return config('database.default');
+        }
+
+        return parent::getConnectionName();
     }
 }

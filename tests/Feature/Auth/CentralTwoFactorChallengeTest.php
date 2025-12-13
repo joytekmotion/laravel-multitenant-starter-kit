@@ -10,7 +10,7 @@ beforeEach(function () {
 });
 
 test('central user can be created with two factor authentication', function () {
-    $user = User::factory()->create();
+    $user = User::factory()->withTwoFactor()->create();
 
     expect($user->two_factor_secret)->not->toBeNull()
         ->and($user->two_factor_recovery_codes)->not->toBeNull()
