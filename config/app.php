@@ -56,6 +56,18 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Application Domain
+    |--------------------------------------------------------------------------
+    |
+    | This is the primary domain for the application, used for routing
+    | in multi-tenant setups where routes need to be domain-specific.
+    |
+    */
+
+    'domain' => env('APP_DOMAIN', 'saas.test'),
+
+    /*
+    |--------------------------------------------------------------------------
     | Application Timezone
     |--------------------------------------------------------------------------
     |
