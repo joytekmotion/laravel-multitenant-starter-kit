@@ -99,6 +99,11 @@ class TenancyServiceProvider extends ServiceProvider
 
     public function boot()
     {
+        // Skip all tenancy setup when multi-tenancy is disabled
+        if (! config('tenancy.enabled')) {
+            return;
+        }
+
         $this->bootEvents();
         $this->mapRoutes();
 

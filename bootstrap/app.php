@@ -13,10 +13,13 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->alias([
-            'tenancy' => InitializeTenancyByDomainOrSubdomain::class,
-            'prevent-central' => PreventAccessFromCentralDomains::class,
-        ]);
+        // Only register tenancy middleware when multi-tenancy is enabled
+        if (config('tenancy.enabled', true)) {
+            $middleware->alias([
+                'tenancy' => InitializeTenancyByDomainOrSubdomain::class,
+                'prevent-central' => PreventAccessFromCentralDomains::class,
+            ]);
+        }
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         //
