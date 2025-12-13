@@ -226,6 +226,9 @@ class CleanupTestDatabases extends Command
         $count = 0;
         foreach ($databases as $db) {
             try {
+                // Validate database name to prevent SQL injection
+                $this->validateDatabaseName($db['name']);
+
                 $pdo->exec('DROP DATABASE IF EXISTS `'.$db['name'].'`');
                 $this->components->task('Deleted MySQL database: '.$db['name']);
                 $count++;
@@ -327,5 +330,20 @@ class CleanupTestDatabases extends Command
         $power = min($power, count($units) - 1);
 
         return round($bytes / (1024 ** $power), 2).' '.$units[$power];
+    }
+
+    /**
+     * Validate database name for security (prevent SQL injection)
+     *
+     * @throws \InvalidArgumentException
+     */
+    protected function validateDatabaseName(string $name): void
+    {
+        if (! preg_match('/^[a-zA-Z0-9_-]+$/', $name)) {
+            throw new \InvalidArgumentException("Invalid database name: {$name}");
+        }
+        if (strlen($name) > 64) {
+            throw new \InvalidArgumentException("Database name too long: {$name}");
+        }
     }
 }

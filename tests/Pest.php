@@ -2,7 +2,6 @@
 
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
-use PDO;
 
 /*
 |--------------------------------------------------------------------------
@@ -66,6 +65,21 @@ expect()->extend('toBeOne', function () {
 */
 
 /**
+ * Validate database name for security (prevent SQL injection)
+ *
+ * @throws InvalidArgumentException
+ */
+function validateDatabaseName(string $name): void
+{
+    if (! preg_match('/^[a-zA-Z0-9_-]+$/', $name)) {
+        throw new InvalidArgumentException("Invalid database name: {$name}");
+    }
+    if (strlen($name) > 64) {
+        throw new InvalidArgumentException("Database name too long: {$name}");
+    }
+}
+
+/**
  * Get the parallel test token for database isolation
  */
 function getTestToken(): string
@@ -95,19 +109,19 @@ function getTenantMigrationsHash(): string
 
 /**
  * Calculate MD5 hash of migration files in given paths
- * Includes: filename, modification time, file size, and content hash
+ * Uses only filename and content (not modification time) for Git compatibility
  */
 function calculateMigrationsHash(array $paths): string
 {
     $content = '';
     foreach ($paths as $path) {
+        if (! is_dir($path)) {
+            continue;
+        }
         $files = glob($path.'/*.php');
         sort($files); // Consistent ordering
         foreach ($files as $file) {
-            $content .= basename($file)
-                .filemtime($file)
-                .filesize($file)
-                .md5_file($file);
+            $content .= basename($file).file_get_contents($file);
         }
     }
 
@@ -163,8 +177,6 @@ function getTenantTemplateDatabaseName(): string
  */
 function getCentralTestDatabaseName(): string
 {
-    $token = getTestToken();
-
     return config('database.connections.mysql_testing_central.database', 'laravel_testing');
 }
 
@@ -189,6 +201,8 @@ function databaseExists(string $name): bool
  */
 function createDatabaseIfNotExists(string $name): void
 {
+    validateDatabaseName($name);
+
     try {
         $pdo = getMySQLPDO();
         $pdo->exec("CREATE DATABASE IF NOT EXISTS `{$name}` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci");
@@ -202,6 +216,8 @@ function createDatabaseIfNotExists(string $name): void
  */
 function dropDatabaseIfExists(string $name): void
 {
+    validateDatabaseName($name);
+
     try {
         $pdo = getMySQLPDO();
         $pdo->exec("DROP DATABASE IF EXISTS `{$name}`");
@@ -212,26 +228,21 @@ function dropDatabaseIfExists(string $name): void
 
 /**
  * Get MySQL PDO connection without selecting a specific database
+ * Returns a fresh connection each time for test isolation
  */
-function getMySQLPDO(): PDO
+function getMySQLPDO(): \PDO
 {
-    static $pdo = null;
+    $host = config('database.connections.mysql_testing.host', '127.0.0.1');
+    $port = config('database.connections.mysql_testing.port', '3306');
+    $username = config('database.connections.mysql_testing.username', 'root');
+    $password = config('database.connections.mysql_testing.password', '');
 
-    if ($pdo === null) {
-        $host = config('database.connections.mysql_testing.host', '127.0.0.1');
-        $port = config('database.connections.mysql_testing.port', '3306');
-        $username = config('database.connections.mysql_testing.username', 'root');
-        $password = config('database.connections.mysql_testing.password', '');
-
-        $pdo = new PDO(
-            "mysql:host={$host};port={$port}",
-            $username,
-            $password,
-            [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]
-        );
-    }
-
-    return $pdo;
+    return new \PDO(
+        "mysql:host={$host};port={$port}",
+        $username,
+        $password,
+        [\PDO::ATTR_ERRMODE => \PDO::ERRMODE_EXCEPTION]
+    );
 }
 
 /**
@@ -239,6 +250,9 @@ function getMySQLPDO(): PDO
  */
 function cloneMySQLDatabase(string $source, string $target): void
 {
+    validateDatabaseName($source);
+    validateDatabaseName($target);
+
     try {
         $pdo = getMySQLPDO();
 
@@ -254,6 +268,7 @@ function cloneMySQLDatabase(string $source, string $target): void
         $username = config('database.connections.mysql_testing.username', 'root');
         $password = config('database.connections.mysql_testing.password', '');
 
+        // Build command with proper escaping
         $dumpCmd = sprintf(
             'mysqldump -h%s -P%s -u%s %s %s 2>/dev/null | mysql -h%s -P%s -u%s %s %s 2>/dev/null',
             escapeshellarg($host),
@@ -275,7 +290,7 @@ function cloneMySQLDatabase(string $source, string $target): void
             // Get all tables from source
             $stmt = $pdo->prepare('SELECT TABLE_NAME FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA = ?');
             $stmt->execute([$source]);
-            $tables = $stmt->fetchAll(PDO::FETCH_COLUMN);
+            $tables = $stmt->fetchAll(\PDO::FETCH_COLUMN);
 
             // Copy each table
             foreach ($tables as $table) {
@@ -289,27 +304,42 @@ function cloneMySQLDatabase(string $source, string $target): void
 }
 
 /**
- * Ensure tenant template database exists and is up to date
+ * Ensure tenant template database exists and is up to date (MySQL)
  */
 function ensureTenantTemplateDatabaseExists(): void
 {
-    $templateDb = getTenantTemplateDatabaseName();
-    $currentHash = getTenantMigrationsHash();
-    $cache = loadMigrationHashCache();
+    $lockFile = storage_path('framework/testing/.tenant_template.lock');
+    $lockDir = dirname($lockFile);
 
-    $needsRefresh = ! databaseExists($templateDb)
-        || ! isset($cache['tenant'])
-        || $cache['tenant'] !== $currentHash;
+    if (! is_dir($lockDir)) {
+        mkdir($lockDir, 0755, true);
+    }
 
-    if ($needsRefresh) {
-        createTenantTemplateDatabase();
-        $cache['tenant'] = $currentHash;
-        saveMigrationHashCache($cache);
+    $fp = fopen($lockFile, 'c+');
+    flock($fp, LOCK_EX);
+
+    try {
+        $templateDb = getTenantTemplateDatabaseName();
+        $currentHash = getTenantMigrationsHash();
+        $cache = loadMigrationHashCache();
+
+        $needsRefresh = ! databaseExists($templateDb)
+            || ! isset($cache['tenant'])
+            || $cache['tenant'] !== $currentHash;
+
+        if ($needsRefresh) {
+            createTenantTemplateDatabase();
+            $cache['tenant'] = $currentHash;
+            saveMigrationHashCache($cache);
+        }
+    } finally {
+        flock($fp, LOCK_UN);
+        fclose($fp);
     }
 }
 
 /**
- * Create the tenant template database with all migrations applied
+ * Create the tenant template database with all migrations applied (MySQL)
  */
 function createTenantTemplateDatabase(): void
 {
@@ -329,19 +359,6 @@ function createTenantTemplateDatabase(): void
         '--realpath' => true,
         '--force' => true,
     ]);
-}
-
-/**
- * Create a tenant database by cloning the template (fast!)
- */
-function createTenantDatabaseFromTemplate(string $tenantId): void
-{
-    ensureTenantTemplateDatabaseExists();
-
-    $templateDb = getTenantTemplateDatabaseName();
-    $tenantDb = getTenantDatabaseName($tenantId);
-
-    cloneMySQLDatabase($templateDb, $tenantDb);
 }
 
 /**
@@ -366,7 +383,7 @@ function cleanupTestTenantDatabases(): void
 
         $stmt = $pdo->prepare('SHOW DATABASES LIKE ?');
         $stmt->execute([$pattern]);
-        $databases = $stmt->fetchAll(PDO::FETCH_COLUMN);
+        $databases = $stmt->fetchAll(\PDO::FETCH_COLUMN);
 
         foreach ($databases as $db) {
             dropDatabaseIfExists($db);
@@ -377,22 +394,119 @@ function cleanupTestTenantDatabases(): void
 }
 
 /**
+ * Get the template database path (SQLite version)
+ */
+function getTenantTemplatePath(): string
+{
+    return database_path('tenant_template.sqlite');
+}
+
+/**
+ * Get the template hash file path (SQLite version)
+ */
+function getTenantTemplateHashPath(): string
+{
+    return database_path('tenant_template.hash');
+}
+
+/**
+ * Check if tenant template needs to be created or refreshed (SQLite version)
+ */
+function ensureTenantTemplateExists(): void
+{
+    $lockFile = storage_path('framework/testing/.tenant_template.lock');
+    $lockDir = dirname($lockFile);
+
+    if (! is_dir($lockDir)) {
+        mkdir($lockDir, 0755, true);
+    }
+
+    $fp = fopen($lockFile, 'c+');
+    flock($fp, LOCK_EX);
+
+    try {
+        $templatePath = getTenantTemplatePath();
+        $hashPath = getTenantTemplateHashPath();
+        $currentHash = getTenantMigrationsHash();
+
+        $needsRefresh = ! file_exists($templatePath)
+            || ! file_exists($hashPath)
+            || file_get_contents($hashPath) !== $currentHash;
+
+        if ($needsRefresh) {
+            // Create template by creating a temporary tenant and running migrations
+            createTenantTemplate();
+            file_put_contents($hashPath, $currentHash);
+        }
+    } finally {
+        flock($fp, LOCK_UN);
+        fclose($fp);
+    }
+}
+
+/**
+ * Create the tenant template database with all migrations applied (SQLite version)
+ */
+function createTenantTemplate(): void
+{
+    $templatePath = getTenantTemplatePath();
+
+    // Remove old template if exists
+    if (file_exists($templatePath)) {
+        unlink($templatePath);
+    }
+
+    // Create empty SQLite database
+    touch($templatePath);
+
+    // Configure a temporary connection to the template
+    config(['database.connections.tenant_template' => [
+        'driver' => 'sqlite',
+        'database' => $templatePath,
+        'prefix' => '',
+        'foreign_key_constraints' => true,
+    ]]);
+
+    // Run tenant migrations on the template
+    Artisan::call('migrate', [
+        '--database' => 'tenant_template',
+        '--path' => 'Modules/Tenant/database/migrations/tenant',
+        '--realpath' => true,
+        '--force' => true,
+    ]);
+}
+
+/**
+ * Create a tenant database by copying/cloning the template
+ */
+function createTenantDatabaseFromTemplate(string $tenantId): void
+{
+    if (config('database.default') === 'mysql_testing_central') {
+        // MySQL version - use MySQL helper
+        ensureTenantTemplateDatabaseExists();
+        $templateDb = getTenantTemplateDatabaseName();
+        $tenantDb = getTenantDatabaseName($tenantId);
+        cloneMySQLDatabase($templateDb, $tenantDb);
+    } else {
+        // SQLite version
+        ensureTenantTemplateExists();
+        $templatePath = getTenantTemplatePath();
+        $tenantDbPath = database_path("tenant_{$tenantId}");
+
+        // Copy template to tenant database (very fast, ~1ms)
+        copy($templatePath, $tenantDbPath);
+    }
+}
+
+/**
  * Create a tenant with domain and isolated database
  */
 function createTenantWithDomain(?string $id = null, ?string $domain = null): \Modules\Tenant\Models\Tenant
 {
     $id = $id ?? 'tenant-'.uniqid();
 
-    // For MySQL testing, create database from template
-    if (config('database.default') === 'mysql_testing_central') {
-        createTenantDatabaseFromTemplate($id);
-        $dbName = getTenantDatabaseName($id);
-    } else {
-        // For SQLite testing, use existing helper
-        ensureTenantTemplateExists();
-        createTenantDatabaseFromTemplate($id);
-        $dbName = null; // SQLite path will be set by tenancy
-    }
+    // Create tenant database from template
+    createTenantDatabaseFromTemplate($id);
 
     // Create tenant record
     $tenant = \Modules\Tenant\Models\Tenant::create([
@@ -438,110 +552,6 @@ function cleanupTenant(\Modules\Tenant\Models\Tenant $tenant): void
         if (file_exists($dbPath)) {
             @unlink($dbPath);
         }
-    }
-}
-
-/**
- * Get hash of all tenant migration files to detect changes (SQLite version)
- */
-function getTenantMigrationsHash(): string
-{
-    $files = glob(base_path('Modules/Tenant/database/migrations/tenant/*.php'));
-    sort($files); // Consistent ordering
-    $content = '';
-    foreach ($files as $file) {
-        $content .= basename($file).filemtime($file).filesize($file);
-    }
-
-    return md5($content);
-}
-
-/**
- * Get the template database path (SQLite version)
- */
-function getTenantTemplatePath(): string
-{
-    return database_path('tenant_template.sqlite');
-}
-
-/**
- * Get the template hash file path (SQLite version)
- */
-function getTenantTemplateHashPath(): string
-{
-    return database_path('tenant_template.hash');
-}
-
-/**
- * Check if tenant template needs to be created or refreshed (SQLite version)
- */
-function ensureTenantTemplateExists(): void
-{
-    $templatePath = getTenantTemplatePath();
-    $hashPath = getTenantTemplateHashPath();
-    $currentHash = getTenantMigrationsHash();
-
-    $needsRefresh = ! file_exists($templatePath)
-        || ! file_exists($hashPath)
-        || file_get_contents($hashPath) !== $currentHash;
-
-    if ($needsRefresh) {
-        // Create template by creating a temporary tenant and running migrations
-        createTenantTemplate();
-        file_put_contents($hashPath, $currentHash);
-    }
-}
-
-/**
- * Create the tenant template database with all migrations applied (SQLite version)
- */
-function createTenantTemplate(): void
-{
-    $templatePath = getTenantTemplatePath();
-
-    // Remove old template if exists
-    if (file_exists($templatePath)) {
-        unlink($templatePath);
-    }
-
-    // Create empty SQLite database
-    touch($templatePath);
-
-    // Configure a temporary connection to the template
-    config(['database.connections.tenant_template' => [
-        'driver' => 'sqlite',
-        'database' => $templatePath,
-        'prefix' => '',
-        'foreign_key_constraints' => true,
-    ]]);
-
-    // Run tenant migrations on the template
-    Artisan::call('migrate', [
-        '--database' => 'tenant_template',
-        '--path' => 'Modules/Tenant/database/migrations/tenant',
-        '--realpath' => true,
-        '--force' => true,
-    ]);
-}
-
-/**
- * Create a tenant database by copying the template (SQLite - fast!)
- */
-function createTenantDatabaseFromTemplate(string $tenantId): void
-{
-    if (config('database.default') === 'mysql_testing_central') {
-        // MySQL version - use MySQL helper
-        ensureTenantTemplateDatabaseExists();
-        $templateDb = getTenantTemplateDatabaseName();
-        $tenantDb = getTenantDatabaseName($tenantId);
-        cloneMySQLDatabase($templateDb, $tenantDb);
-    } else {
-        // SQLite version
-        $templatePath = getTenantTemplatePath();
-        $tenantDbPath = database_path("tenant_{$tenantId}");
-
-        // Copy template to tenant database (very fast, ~1ms)
-        copy($templatePath, $tenantDbPath);
     }
 }
 
