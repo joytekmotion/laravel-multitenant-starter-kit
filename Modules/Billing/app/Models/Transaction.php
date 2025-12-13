@@ -1,7 +1,8 @@
 <?php
 
-namespace App\Models;
+namespace Modules\Billing\Models;
 
+use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -89,5 +90,10 @@ class Transaction extends Model
     public function scopeByType($query, $type)
     {
         return $query->where('type', $type);
+    }
+
+    protected static function newFactory()
+    {
+        return \Modules\Billing\Database\Factories\TransactionFactory::new();
     }
 }

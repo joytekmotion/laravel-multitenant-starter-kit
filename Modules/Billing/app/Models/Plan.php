@@ -1,10 +1,11 @@
 <?php
 
-namespace App\Models;
+namespace Modules\Billing\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Modules\Tenant\Models\Tenant;
 
 class Plan extends Model
 {
@@ -44,5 +45,10 @@ class Plan extends Model
     public function scopeOrdered($query)
     {
         return $query->orderBy('sort_order');
+    }
+
+    protected static function newFactory()
+    {
+        return \Modules\Billing\Database\Factories\PlanFactory::new();
     }
 }
