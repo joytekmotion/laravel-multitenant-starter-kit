@@ -52,7 +52,7 @@ class Login extends Component
             return;
         }
 
-        $this->redirectIntended(default: route('dashboard', absolute: false), navigate: true);
+        $this->redirectIntended(default: config('fortify.home'), navigate: true);
     }
 
     protected function ensureIsNotRateLimited(): void

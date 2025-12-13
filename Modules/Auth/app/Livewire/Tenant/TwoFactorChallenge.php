@@ -100,7 +100,7 @@ class TwoFactorChallenge extends Component
         session()->forget(['login.id', 'login.remember']);
         session()->regenerate();
 
-        $this->redirect(route('dashboard', absolute: false), navigate: true);
+        $this->redirect(config('fortify.home'), navigate: true);
     }
 
     public function render()

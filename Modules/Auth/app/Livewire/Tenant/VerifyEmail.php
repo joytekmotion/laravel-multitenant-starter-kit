@@ -14,7 +14,7 @@ class VerifyEmail extends Component
         $user = Auth::guard('tenant')->user();
 
         if ($user->hasVerifiedEmail()) {
-            $this->redirect(route('dashboard', absolute: false), navigate: true);
+            $this->redirect(config('fortify.home'), navigate: true);
 
             return;
         }

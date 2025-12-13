@@ -67,7 +67,7 @@ test('tenant user can authenticate with valid credentials', function () {
         ->set('email', $user->email)
         ->set('password', 'password')
         ->call('login')
-        ->assertRedirect(route('dashboard'));
+        ->assertRedirect(config('fortify.home'));
 
     expect(Auth::guard('tenant')->check())->toBeTrue();
 
@@ -277,7 +277,7 @@ test('tenant user can register with valid data', function () {
         ->set('password', 'password')
         ->set('password_confirmation', 'password')
         ->call('register')
-        ->assertRedirect(route('dashboard'));
+        ->assertRedirect(config('fortify.home'));
 
     expect(Auth::guard('tenant')->check())->toBeTrue();
 
@@ -682,7 +682,7 @@ test('tenant verified user is redirected when resending', function () {
 
     Livewire::test(VerifyEmail::class)
         ->call('resendVerification')
-        ->assertRedirect(route('dashboard'));
+        ->assertRedirect(config('fortify.home'));
 
     tenancy()->end();
     cleanupTenant($tenant);
@@ -737,7 +737,7 @@ test('tenant user can confirm password with valid password', function () {
     Livewire::test(ConfirmPassword::class)
         ->set('password', 'password')
         ->call('confirm')
-        ->assertRedirect(route('dashboard'));
+        ->assertRedirect(config('fortify.home'));
 
     tenancy()->end();
     cleanupTenant($tenant);
@@ -850,7 +850,7 @@ test('tenant user can authenticate with valid TOTP code', function () {
     Livewire::test(TwoFactorChallenge::class)
         ->set('code', $validCode)
         ->call('authenticate')
-        ->assertRedirect(route('dashboard'));
+        ->assertRedirect(config('fortify.home'));
 
     expect(Auth::guard('tenant')->check())->toBeTrue();
 
@@ -919,7 +919,7 @@ test('tenant user can authenticate with valid recovery code', function () {
         ->set('useRecoveryCode', true)
         ->set('recovery_code', 'recovery-code-1')
         ->call('authenticate')
-        ->assertRedirect(route('dashboard'));
+        ->assertRedirect(config('fortify.home'));
 
     expect(Auth::guard('tenant')->check())->toBeTrue();
 
@@ -967,7 +967,7 @@ test('tenant user cannot reuse recovery code', function () {
         ->set('useRecoveryCode', true)
         ->set('recovery_code', 'recovery-code-1')
         ->call('authenticate')
-        ->assertRedirect(route('dashboard'));
+        ->assertRedirect(config('fortify.home'));
 
     // Logout
     Auth::guard('tenant')->logout();

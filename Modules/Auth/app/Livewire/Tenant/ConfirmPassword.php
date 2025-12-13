@@ -31,7 +31,7 @@ class ConfirmPassword extends Component
 
         session()->passwordConfirmed();
 
-        $this->redirectIntended(default: route('dashboard', absolute: false), navigate: true);
+        $this->redirectIntended(default: config('fortify.home'), navigate: true);
     }
 
     public function render()

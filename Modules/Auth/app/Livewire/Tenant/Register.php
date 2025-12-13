@@ -32,7 +32,7 @@ class Register extends Component
 
         Auth::guard('tenant')->login($user);
 
-        $this->redirect(route('dashboard', absolute: false), navigate: true);
+        $this->redirect(config('fortify.home'), navigate: true);
     }
 
     public function render()
