@@ -1,5 +1,6 @@
 {
     "Core": true,
     "Auth": true,
-    "SuperAdmin": true
+    "SuperAdmin": true,
+    "User": true
 }
