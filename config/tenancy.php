@@ -3,10 +3,10 @@
 declare(strict_types=1);
 
 return [
-    'tenant_model' => \App\Models\Tenant::class,
+    'tenant_model' => \Modules\Tenant\Models\Tenant::class,
     'id_generator' => Stancl\Tenancy\UUIDGenerator::class,
 
-    'domain_model' => \App\Models\Domain::class,
+    'domain_model' => \Modules\Tenant\Models\Domain::class,
 
     /**
      * The list of domains hosting your central app.
@@ -179,7 +179,7 @@ return [
      */
     'migration_parameters' => [
         '--force' => true, // This needs to be true to run migrations in production.
-        '--path' => [database_path('migrations/tenant')],
+        '--path' => [base_path('Modules/Tenant/database/migrations/tenant')],
         '--realpath' => true,
     ],
 

@@ -4,6 +4,12 @@ namespace Modules\Auth\Providers;
 
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\ServiceProvider;
+use Laravel\Fortify\Fortify;
+use Livewire\Livewire;
+use Modules\Auth\Actions\Central\CreateNewUser as CentralCreateNewUser;
+use Modules\Auth\Actions\Central\ResetUserPassword as CentralResetUserPassword;
+use Modules\Auth\Actions\Tenant\CreateNewUser as TenantCreateNewUser;
+use Modules\Auth\Actions\Tenant\ResetUserPassword as TenantResetUserPassword;
 use Nwidart\Modules\Traits\PathNamespace;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
@@ -27,6 +33,8 @@ class AuthServiceProvider extends ServiceProvider
         $this->registerConfig();
         $this->registerViews();
         $this->loadMigrationsFrom(module_path($this->name, 'database/migrations'));
+        $this->configureFortify();
+        $this->registerLivewireComponents();
     }
 
     /**
@@ -150,5 +158,47 @@ class AuthServiceProvider extends ServiceProvider
         }
 
         return $paths;
+    }
+
+    /**
+     * Configure Fortify for multi-guard authentication.
+     */
+    protected function configureFortify(): void
+    {
+        // Determine which guard we're using based on context
+        $isTenantContext = function_exists('tenant') && tenant();
+
+        if ($isTenantContext) {
+            // Tenant context - use tenant guard and actions
+            Fortify::createUsersUsing(TenantCreateNewUser::class);
+            Fortify::resetUserPasswordsUsing(TenantResetUserPassword::class);
+        } else {
+            // Central context - use web guard and actions
+            Fortify::createUsersUsing(CentralCreateNewUser::class);
+            Fortify::resetUserPasswordsUsing(CentralResetUserPassword::class);
+        }
+    }
+
+    /**
+     * Register Livewire components.
+     */
+    protected function registerLivewireComponents(): void
+    {
+        // Central (Web guard) components
+        Livewire::component('auth.central.login', \Modules\Auth\Livewire\Central\Login::class);
+        Livewire::component('auth.central.forgot-password', \Modules\Auth\Livewire\Central\ForgotPassword::class);
+        Livewire::component('auth.central.reset-password', \Modules\Auth\Livewire\Central\ResetPassword::class);
+        Livewire::component('auth.central.verify-email', \Modules\Auth\Livewire\Central\VerifyEmail::class);
+        Livewire::component('auth.central.two-factor-challenge', \Modules\Auth\Livewire\Central\TwoFactorChallenge::class);
+        Livewire::component('auth.central.confirm-password', \Modules\Auth\Livewire\Central\ConfirmPassword::class);
+
+        // Tenant guard components
+        Livewire::component('auth.tenant.login', \Modules\Auth\Livewire\Tenant\Login::class);
+        Livewire::component('auth.tenant.register', \Modules\Auth\Livewire\Tenant\Register::class);
+        Livewire::component('auth.tenant.forgot-password', \Modules\Auth\Livewire\Tenant\ForgotPassword::class);
+        Livewire::component('auth.tenant.reset-password', \Modules\Auth\Livewire\Tenant\ResetPassword::class);
+        Livewire::component('auth.tenant.verify-email', \Modules\Auth\Livewire\Tenant\VerifyEmail::class);
+        Livewire::component('auth.tenant.two-factor-challenge', \Modules\Auth\Livewire\Tenant\TwoFactorChallenge::class);
+        Livewire::component('auth.tenant.confirm-password', \Modules\Auth\Livewire\Tenant\ConfirmPassword::class);
     }
 }

@@ -1,6 +1,6 @@
 <?php
 
-use App\Models\Tenant;
+use Modules\Tenant\Models\Tenant;
 
 test('tenant can be created via factory', function () {
     $tenant = Tenant::factory()->make([

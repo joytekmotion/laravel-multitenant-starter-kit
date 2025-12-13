@@ -3,8 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\TenantRegistrationRequest;
-use App\Models\Tenant;
 use Illuminate\Http\RedirectResponse;
+use Modules\Tenant\Models\Tenant;
 
 class TenantRegistrationController extends Controller
 {

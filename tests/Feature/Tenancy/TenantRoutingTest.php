@@ -1,8 +1,8 @@
 <?php
 
-use App\Models\Tenant;
-use App\Models\User;
-use Stancl\Tenancy\Database\Models\Domain;
+use Modules\Tenant\Models\Domain;
+use Modules\Tenant\Models\Tenant;
+use Modules\Tenant\Models\TenantUser as User;
 
 beforeEach(function () {
     // Clean up any leftover tenant database files before each test

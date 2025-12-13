@@ -77,7 +77,7 @@ return [
 
         'tenant_users' => [
             'driver' => 'eloquent',
-            'model' => App\Models\Tenant\User::class,
+            'model' => Modules\Tenant\Models\TenantUser::class,
         ],
 
         'super_admins' => [

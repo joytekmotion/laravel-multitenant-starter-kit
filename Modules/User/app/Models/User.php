@@ -10,6 +10,7 @@ use Illuminate\Notifications\Notifiable;
 use Laravel\Fortify\TwoFactorAuthenticatable;
 use Laravel\Sanctum\HasApiTokens;
 use Modules\Core\Traits\HasInitials;
+use Modules\Tenant\Models\Tenant;
 use Spatie\Activitylog\Traits\CausesActivity;
 use Spatie\Permission\Traits\HasRoles;
 
@@ -61,6 +62,6 @@ class User extends Authenticatable
 
     public function tenants(): HasMany
     {
-        return $this->hasMany(\App\Models\Tenant::class);
+        return $this->hasMany(Tenant::class);
     }
 }

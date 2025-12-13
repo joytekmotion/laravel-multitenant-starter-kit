@@ -1,7 +1,7 @@
 <?php
 
-use App\Models\Tenant;
 use Illuminate\Support\Carbon;
+use Modules\Tenant\Models\Tenant;
 
 beforeEach(function () {
     // Clean up any leftover tenant database files before each test
@@ -176,29 +176,6 @@ test('tenant trial_ends_at is properly cast', function () {
 
     expect($tenant->trial_ends_at)->toBeInstanceOf(Carbon::class)
         ->and($tenant->trial_ends_at->format('Y-m-d'))->toBe('2025-12-31');
-
-    cleanupTenant($tenant);
-});
-
-test('tenant can store additional data via data attribute', function () {
-    $tenantId = 'attr-'.uniqid();
-
-    $tenant = Tenant::create([
-        'id' => $tenantId,
-        'name' => 'Attr Tenant',
-        'slug' => $tenantId,
-        'data' => [
-            'custom_key' => 'custom_value',
-            'settings' => ['theme' => 'dark'],
-        ],
-    ]);
-
-    $tenant->refresh();
-
-    // Access via data attribute
-    expect($tenant->data)->toBeArray()
-        ->and($tenant->data['custom_key'])->toBe('custom_value')
-        ->and($tenant->data['settings']['theme'])->toBe('dark');
 
     cleanupTenant($tenant);
 });

@@ -25,17 +25,26 @@ class RouteServiceProvider extends ServiceProvider
     public function map(): void
     {
         $this->mapApiRoutes();
-        $this->mapWebRoutes();
+        $this->mapAuthRoutes();
     }
 
     /**
-     * Define the "web" routes for the application.
+     * Define the auth routes based on tenant context.
      *
-     * These routes all receive session state, CSRF protection, etc.
+     * These routes load different files based on whether we're in a tenant or central context.
      */
-    protected function mapWebRoutes(): void
+    protected function mapAuthRoutes(): void
     {
-        Route::middleware('web')->group(module_path($this->name, '/routes/web.php'));
+        // Determine which routes to load based on tenant context
+        $isTenantContext = function_exists('tenant') && tenant();
+
+        if ($isTenantContext) {
+            // Load tenant auth routes (includes registration)
+            Route::group([], module_path($this->name, '/routes/tenant.php'));
+        } else {
+            // Load central auth routes (no registration - users created by super admins)
+            Route::group([], module_path($this->name, '/routes/central.php'));
+        }
     }
 
     /**
@@ -45,6 +54,8 @@ class RouteServiceProvider extends ServiceProvider
      */
     protected function mapApiRoutes(): void
     {
-        Route::middleware('api')->prefix('api')->name('api.')->group(module_path($this->name, '/routes/api.php'));
+        if (file_exists(module_path($this->name, '/routes/api.php'))) {
+            Route::middleware('api')->prefix('api')->name('api.')->group(module_path($this->name, '/routes/api.php'));
+        }
     }
 }

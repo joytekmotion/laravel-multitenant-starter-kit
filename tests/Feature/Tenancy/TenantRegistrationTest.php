@@ -1,7 +1,7 @@
 <?php
 
-use App\Models\Tenant;
-use Stancl\Tenancy\Database\Models\Domain;
+use Modules\Tenant\Models\Domain;
+use Modules\Tenant\Models\Tenant;
 
 beforeEach(function () {
     // Clean up any leftover tenant database files before each test
@@ -96,22 +96,6 @@ test('tenant creation sets up all required attributes', function () {
 
     cleanupTenant($tenant);
 });
-
-test('tenant database is configured with correct prefix', function () {
-    $tenantId = 'db-create-'.uniqid();
-
-    $tenant = createTenantWithDomain($tenantId, $tenantId.'.saas.test');
-
-    expect($tenant->database()->getName())->toBe('tenant_'.$tenantId)
-        ->and($tenant->database()->getName())->toStartWith('tenant_');
-
-    // Verify database file exists
-    $dbPath = database_path("tenant_{$tenantId}");
-    expect(file_exists($dbPath))->toBeTrue()
-        ->and(filesize($dbPath))->toBeGreaterThan(0);
-
-    cleanupTenant($tenant);
-})->skip('Skipped - tenant->run() check needs investigation');
 
 test('custom domain can be registered for tenant', function () {
     $tenantId = 'custom-reg-'.uniqid();

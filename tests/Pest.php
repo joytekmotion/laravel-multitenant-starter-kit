@@ -61,7 +61,7 @@ expect()->extend('toBeOne', function () {
  */
 function getTenantMigrationsHash(): string
 {
-    $files = glob(database_path('migrations/tenant/*.php'));
+    $files = glob(base_path('Modules/Tenant/database/migrations/tenant/*.php'));
     sort($files); // Consistent ordering
     $content = '';
     foreach ($files as $file) {
@@ -133,7 +133,8 @@ function createTenantTemplate(): void
     // Run tenant migrations on the template
     \Illuminate\Support\Facades\Artisan::call('migrate', [
         '--database' => 'tenant_template',
-        '--path' => 'database/migrations/tenant',
+        '--path' => 'Modules/Tenant/database/migrations/tenant',
+        '--realpath' => true,
         '--force' => true,
     ]);
 }
@@ -150,51 +151,60 @@ function createTenantDatabaseFromTemplate(string $tenantId): void
     copy($templatePath, $tenantDbPath);
 }
 
-function something()
+/**
+ * Test a Livewire component within tenant context
+ */
+function testLivewireInTenantContext(\Modules\Tenant\Models\Tenant $tenant, string $componentClass, callable $callback)
 {
-    // ..
+    tenancy()->initialize($tenant);
+    try {
+        return $callback(\Livewire\Livewire::test($componentClass));
+    } finally {
+        tenancy()->end();
+    }
 }
 
-function createTenantWithDomain(?string $id = null, ?string $domain = null): \App\Models\Tenant
+/**
+ * Make an HTTP request to a tenant domain
+ */
+function tenantGet(\Modules\Tenant\Models\Tenant $tenant, string $uri, array $headers = [])
+{
+    $domain = $tenant->domains()->first()->domain;
+
+    return test()->get("http://{$domain}{$uri}", $headers);
+}
+
+/**
+ * Make a POST request to a tenant domain
+ */
+function tenantPost(\Modules\Tenant\Models\Tenant $tenant, string $uri, array $data = [], array $headers = [])
+{
+    $domain = $tenant->domains()->first()->domain;
+
+    return test()->post("http://{$domain}{$uri}", $data, $headers);
+}
+
+function createTenantWithDomain(?string $id = null, ?string $domain = null): \Modules\Tenant\Models\Tenant
 {
     $id = $id ?? 'tenant-'.uniqid();
 
-    // Ensure template exists (only creates once, then cached)
-    ensureTenantTemplateExists();
-
-    // Create the tenant database from template (fast copy)
-    createTenantDatabaseFromTemplate($id);
-
-    // Create tenant record WITHOUT triggering the job pipeline
-    // Use DB::table to avoid model events that trigger migrations
-    \Illuminate\Support\Facades\DB::table('tenants')->insert([
+    // Use Tenant::create() to properly trigger model events and database creation
+    $tenant = \Modules\Tenant\Models\Tenant::create([
         'id' => $id,
         'name' => "Tenant {$id}",
         'slug' => $id,
-        'data' => null,
-        'plan_id' => null,
-        'trial_ends_at' => now()->addDays(14),
         'is_active' => true,
-        'created_at' => now(),
-        'updated_at' => now(),
+        'trial_ends_at' => now()->addDays(14),
     ]);
 
-    // Create the subdomain
+    // Create the domain
     $domain = $domain ?? "{$id}.saas.test";
-    \Illuminate\Support\Facades\DB::table('domains')->insert([
-        'tenant_id' => $id,
-        'domain' => $domain,
-        'is_primary' => true,
-        'is_verified' => true,
-        'created_at' => now(),
-        'updated_at' => now(),
-    ]);
+    $tenant->domains()->create(['domain' => $domain]);
 
-    // Return the tenant model
-    return \App\Models\Tenant::find($id);
+    return $tenant;
 }
 
-function cleanupTenant(\App\Models\Tenant $tenant): void
+function cleanupTenant(\Modules\Tenant\Models\Tenant $tenant): void
 {
     $tenantId = $tenant->id;
 

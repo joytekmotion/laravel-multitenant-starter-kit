@@ -1,6 +1,6 @@
 <?php
 
-use App\Models\User;
+use Modules\Tenant\Models\TenantUser as User;
 
 beforeEach(function () {
     // Clean up any leftover tenant database files before each test
