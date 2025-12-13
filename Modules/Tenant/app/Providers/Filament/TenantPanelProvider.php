@@ -21,11 +21,22 @@ class TenantPanelProvider extends PanelProvider
 {
     public function panel(Panel $panel): Panel
     {
-        return $panel
+        $panel = $panel
             ->id('tenant')
-            ->path('')
-            ->domain('{subdomain}.'.config('app.domain', 'saas.test'))
-            ->authGuard('tenant')
+            ->authGuard('tenant');
+
+        // Conditionally configure based on tenancy mode
+        if (config('tenancy.enabled')) {
+            // Multi-tenant mode: subdomain routing, root path
+            $panel->path('')
+                ->domain('{subdomain}.'.config('app.domain', 'saas.test'));
+        } else {
+            // Single-tenant mode: /app path, no domain restriction, make default
+            $panel->path('app')
+                ->default();
+        }
+
+        return $panel
             ->login(\Modules\Auth\Livewire\Tenant\Login::class)
             ->registration(\Modules\Auth\Livewire\Tenant\Register::class)
             ->colors([

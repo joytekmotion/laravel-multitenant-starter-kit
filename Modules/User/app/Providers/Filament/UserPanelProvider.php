@@ -21,6 +21,15 @@ class UserPanelProvider extends PanelProvider
 {
     public function panel(Panel $panel): Panel
     {
+        // In single-tenant mode, disable User Panel (tenant management not needed)
+        if (! config('tenancy.enabled')) {
+            return $panel
+                ->id('user')
+                ->path('user-disabled')
+                ->authGuard('web');
+        }
+
+        // Multi-tenant mode: existing configuration
         return $panel
             ->default()
             ->id('user')
