@@ -1,12 +1,5 @@
 <?php
 
-use App\Livewire\Auth\ConfirmPassword;
-use App\Livewire\Auth\ForgotPassword;
-use App\Livewire\Auth\Login;
-use App\Livewire\Auth\Register;
-use App\Livewire\Auth\ResetPassword;
-use App\Livewire\Auth\TwoFactorChallenge;
-use App\Livewire\Auth\VerifyEmail;
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Auth\Events\Registered;
@@ -17,6 +10,13 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Password;
 use Livewire\Livewire;
+use Modules\Auth\Livewire\Tenant\ConfirmPassword;
+use Modules\Auth\Livewire\Tenant\ForgotPassword;
+use Modules\Auth\Livewire\Tenant\Login;
+use Modules\Auth\Livewire\Tenant\Register;
+use Modules\Auth\Livewire\Tenant\ResetPassword;
+use Modules\Auth\Livewire\Tenant\TwoFactorChallenge;
+use Modules\Auth\Livewire\Tenant\VerifyEmail;
 use Modules\Tenant\Models\TenantUser as User;
 
 beforeEach(function () {
