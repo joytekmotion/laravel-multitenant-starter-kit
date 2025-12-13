@@ -82,7 +82,7 @@ return [
 
         'super_admins' => [
             'driver' => 'eloquent',
-            'model' => App\Models\SuperAdmin::class,
+            'model' => Modules\SuperAdmin\Models\SuperAdmin::class,
         ],
 
         // 'users' => [

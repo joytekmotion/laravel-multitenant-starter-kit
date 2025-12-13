@@ -1,12 +1,13 @@
 <?php
 
-namespace App\Models;
+namespace Modules\SuperAdmin\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Fortify\TwoFactorAuthenticatable;
 use Modules\Core\Traits\HasInitials;
+use Modules\SuperAdmin\Database\Factories\SuperAdminFactory;
 
 class SuperAdmin extends Authenticatable
 {
@@ -29,5 +30,13 @@ class SuperAdmin extends Authenticatable
         return [
             'password' => 'hashed',
         ];
+    }
+
+    /**
+     * Create a new factory instance for the model.
+     */
+    protected static function newFactory(): SuperAdminFactory
+    {
+        return SuperAdminFactory::new();
     }
 }
