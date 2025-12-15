@@ -1,5 +1,6 @@
 <?php
 
+use App\Testing\DatabaseTestHelper;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 
@@ -63,21 +64,6 @@ expect()->extend('toBeOne', function () {
 | global functions to help you to reduce the number of lines of code in your test files.
 |
 */
-
-/**
- * Validate database name for security (prevent SQL injection)
- *
- * @throws InvalidArgumentException
- */
-function validateDatabaseName(string $name): void
-{
-    if (! preg_match('/^[a-zA-Z0-9_-]+$/', $name)) {
-        throw new InvalidArgumentException("Invalid database name: {$name}");
-    }
-    if (strlen($name) > 64) {
-        throw new InvalidArgumentException("Database name too long: {$name}");
-    }
-}
 
 /**
  * Get the parallel test token for database isolation
@@ -169,7 +155,7 @@ function getTenantTemplateDatabaseName(): string
 {
     $token = getTestToken();
 
-    return 'tenant_template'.($token ? '_'.$token : '');
+    return DatabaseTestHelper::getTenantTemplateDatabaseName($token);
 }
 
 /**
@@ -177,130 +163,9 @@ function getTenantTemplateDatabaseName(): string
  */
 function getCentralTestDatabaseName(): string
 {
-    return config('database.connections.mysql_testing_central.database', 'laravel_testing');
-}
+    $token = getTestToken();
 
-/**
- * Check if a MySQL database exists
- */
-function databaseExists(string $name): bool
-{
-    try {
-        $pdo = getMySQLPDO();
-        $stmt = $pdo->prepare('SELECT SCHEMA_NAME FROM INFORMATION_SCHEMA.SCHEMATA WHERE SCHEMA_NAME = ?');
-        $stmt->execute([$name]);
-
-        return $stmt->fetch() !== false;
-    } catch (Exception $e) {
-        return false;
-    }
-}
-
-/**
- * Create a MySQL database if it doesn't exist
- */
-function createDatabaseIfNotExists(string $name): void
-{
-    validateDatabaseName($name);
-
-    try {
-        $pdo = getMySQLPDO();
-        $pdo->exec("CREATE DATABASE IF NOT EXISTS `{$name}` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci");
-    } catch (Exception $e) {
-        throw new RuntimeException("Failed to create database {$name}: ".$e->getMessage());
-    }
-}
-
-/**
- * Drop a MySQL database if it exists
- */
-function dropDatabaseIfExists(string $name): void
-{
-    validateDatabaseName($name);
-
-    try {
-        $pdo = getMySQLPDO();
-        $pdo->exec("DROP DATABASE IF EXISTS `{$name}`");
-    } catch (Exception $e) {
-        // Silently fail - database might not exist
-    }
-}
-
-/**
- * Get MySQL PDO connection without selecting a specific database
- * Returns a fresh connection each time for test isolation
- */
-function getMySQLPDO(): \PDO
-{
-    $host = config('database.connections.mysql_testing.host', '127.0.0.1');
-    $port = config('database.connections.mysql_testing.port', '3306');
-    $username = config('database.connections.mysql_testing.username', 'root');
-    $password = config('database.connections.mysql_testing.password', '');
-
-    return new \PDO(
-        "mysql:host={$host};port={$port}",
-        $username,
-        $password,
-        [\PDO::ATTR_ERRMODE => \PDO::ERRMODE_EXCEPTION]
-    );
-}
-
-/**
- * Clone a MySQL database using mysqldump or SQL commands
- */
-function cloneMySQLDatabase(string $source, string $target): void
-{
-    validateDatabaseName($source);
-    validateDatabaseName($target);
-
-    try {
-        $pdo = getMySQLPDO();
-
-        // Drop target if exists
-        dropDatabaseIfExists($target);
-
-        // Create target database
-        createDatabaseIfNotExists($target);
-
-        // Try mysqldump first (faster)
-        $host = config('database.connections.mysql_testing.host', '127.0.0.1');
-        $port = config('database.connections.mysql_testing.port', '3306');
-        $username = config('database.connections.mysql_testing.username', 'root');
-        $password = config('database.connections.mysql_testing.password', '');
-
-        // Build command with proper escaping
-        $dumpCmd = sprintf(
-            'mysqldump -h%s -P%s -u%s %s %s 2>/dev/null | mysql -h%s -P%s -u%s %s %s 2>/dev/null',
-            escapeshellarg($host),
-            escapeshellarg($port),
-            escapeshellarg($username),
-            $password ? '-p'.escapeshellarg($password) : '',
-            escapeshellarg($source),
-            escapeshellarg($host),
-            escapeshellarg($port),
-            escapeshellarg($username),
-            $password ? '-p'.escapeshellarg($password) : '',
-            escapeshellarg($target)
-        );
-
-        exec($dumpCmd, $output, $returnCode);
-
-        // If mysqldump fails, fall back to SQL-based copying
-        if ($returnCode !== 0) {
-            // Get all tables from source
-            $stmt = $pdo->prepare('SELECT TABLE_NAME FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA = ?');
-            $stmt->execute([$source]);
-            $tables = $stmt->fetchAll(\PDO::FETCH_COLUMN);
-
-            // Copy each table
-            foreach ($tables as $table) {
-                $pdo->exec("CREATE TABLE `{$target}`.`{$table}` LIKE `{$source}`.`{$table}`");
-                $pdo->exec("INSERT INTO `{$target}`.`{$table}` SELECT * FROM `{$source}`.`{$table}`");
-            }
-        }
-    } catch (Exception $e) {
-        throw new RuntimeException("Failed to clone database from {$source} to {$target}: ".$e->getMessage());
-    }
+    return DatabaseTestHelper::getCentralTestDatabaseName($token);
 }
 
 /**
@@ -323,7 +188,7 @@ function ensureTenantTemplateDatabaseExists(): void
         $currentHash = getTenantMigrationsHash();
         $cache = loadMigrationHashCache();
 
-        $needsRefresh = ! databaseExists($templateDb)
+        $needsRefresh = ! DatabaseTestHelper::databaseExists($templateDb)
             || ! isset($cache['tenant'])
             || $cache['tenant'] !== $currentHash;
 
@@ -346,8 +211,8 @@ function createTenantTemplateDatabase(): void
     $templateDb = getTenantTemplateDatabaseName();
 
     // Drop and recreate template database
-    dropDatabaseIfExists($templateDb);
-    createDatabaseIfNotExists($templateDb);
+    DatabaseTestHelper::dropDatabaseIfExists($templateDb);
+    DatabaseTestHelper::createDatabaseIfNotExists($templateDb);
 
     // Temporarily configure connection to template database
     config(['database.connections.mysql_testing_tenant.database' => $templateDb]);
@@ -368,7 +233,7 @@ function getTenantDatabaseName(string $tenantId): string
 {
     $token = getTestToken();
 
-    return 'tenant_test_'.$tenantId.($token ? '_'.$token : '');
+    return DatabaseTestHelper::getTenantDatabaseName($tenantId, $token);
 }
 
 /**
@@ -377,16 +242,16 @@ function getTenantDatabaseName(string $tenantId): string
 function cleanupTestTenantDatabases(): void
 {
     try {
-        $pdo = getMySQLPDO();
+        $pdo = DatabaseTestHelper::getMySQLPDO();
         $token = getTestToken();
-        $pattern = 'tenant_test_%'.($token ? '_'.$token : '');
+        $pattern = DatabaseTestHelper::DB_PREFIX_TENANT_TEST.'%'.($token ? '_'.$token : '');
 
         $stmt = $pdo->prepare('SHOW DATABASES LIKE ?');
         $stmt->execute([$pattern]);
         $databases = $stmt->fetchAll(\PDO::FETCH_COLUMN);
 
         foreach ($databases as $db) {
-            dropDatabaseIfExists($db);
+            DatabaseTestHelper::dropDatabaseIfExists($db);
         }
     } catch (Exception $e) {
         // Silently fail - cleanup is best effort
@@ -486,7 +351,7 @@ function createTenantDatabaseFromTemplate(string $tenantId): void
         ensureTenantTemplateDatabaseExists();
         $templateDb = getTenantTemplateDatabaseName();
         $tenantDb = getTenantDatabaseName($tenantId);
-        cloneMySQLDatabase($templateDb, $tenantDb);
+        DatabaseTestHelper::cloneMySQLDatabase($templateDb, $tenantDb);
     } else {
         // SQLite version
         ensureTenantTemplateExists();
@@ -545,7 +410,7 @@ function cleanupTenant(\Modules\Tenant\Models\Tenant $tenant): void
     if (config('database.default') === 'mysql_testing_central') {
         // MySQL: drop database
         $dbName = getTenantDatabaseName($tenantId);
-        dropDatabaseIfExists($dbName);
+        DatabaseTestHelper::dropDatabaseIfExists($dbName);
     } else {
         // SQLite: delete file
         $dbPath = database_path("tenant_{$tenantId}");

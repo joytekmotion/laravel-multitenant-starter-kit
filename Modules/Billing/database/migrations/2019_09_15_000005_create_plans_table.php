@@ -21,6 +21,8 @@ return new class extends Migration
             $table->json('features')->nullable();
             $table->boolean('is_active')->default(true);
             $table->integer('sort_order')->default(0);
+            $table->integer('tier')->default(0);
+            $table->boolean('is_default')->default(false);
             $table->timestamps();
         });
     }

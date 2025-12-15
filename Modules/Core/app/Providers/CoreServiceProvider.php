@@ -36,9 +36,13 @@ class CoreServiceProvider extends ServiceProvider
     {
         $this->app->register(EventServiceProvider::class);
         $this->app->register(RouteServiceProvider::class);
+        $this->app->register(BladeDirectivesServiceProvider::class);
 
         // Register Core module bindings
         $this->registerCoreBindings();
+
+        // Register helper functions
+        require_once __DIR__.'/../../helpers.php';
     }
 
     /**

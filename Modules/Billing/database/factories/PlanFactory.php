@@ -18,12 +18,14 @@ class PlanFactory extends Factory
             'paypal_plan_id' => $this->faker->optional()->regexify('P-[A-Z0-9]{17}'),
             'price' => $this->faker->randomFloat(2, 9.99, 999.99),
             'features' => [
-                'feature_1' => $this->faker->sentence(),
-                'feature_2' => $this->faker->sentence(),
-                'feature_3' => $this->faker->sentence(),
+                $this->faker->sentence(),
+                $this->faker->sentence(),
+                $this->faker->sentence(),
             ],
             'is_active' => $this->faker->boolean(80),
             'sort_order' => $this->faker->numberBetween(0, 100),
+            'tier' => $this->faker->numberBetween(0, 2),
+            'is_default' => false,
         ];
     }
 

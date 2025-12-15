@@ -44,6 +44,69 @@ class Tenant extends BaseTenant implements TenantWithDatabase
         return $this->hasMany(TenantSubscription::class);
     }
 
+    /**
+     * Check if tenant has access to a specific feature.
+     */
+    public function hasFeature(string $featureSlug): bool
+    {
+        if (! $this->is_active) {
+            return false;
+        }
+
+        if (! $this->plan) {
+            return false;
+        }
+
+        return $this->plan->hasFeature($featureSlug);
+    }
+
+    /**
+     * Get the limit for a specific feature.
+     */
+    public function getFeatureLimit(string $featureSlug, string $limitKey): mixed
+    {
+        if (! $this->plan) {
+            return null;
+        }
+
+        return $this->plan->getFeatureLimit($featureSlug, $limitKey);
+    }
+
+    /**
+     * Check if tenant has an active subscription.
+     */
+    public function hasActiveSubscription(): bool
+    {
+        if (! $this->is_active) {
+            return false;
+        }
+
+        // Check trial period
+        if ($this->trial_ends_at && $this->trial_ends_at->isFuture()) {
+            return true;
+        }
+
+        // Check subscription status
+        $subscription = $this->subscription;
+        if ($subscription && $subscription->isActive()) {
+            return true;
+        }
+
+        return false;
+    }
+
+    /**
+     * Check if tenant is on a specific plan tier or higher.
+     */
+    public function isOnPlanTier(int $minimumTier): bool
+    {
+        if (! $this->plan) {
+            return false;
+        }
+
+        return $this->plan->tier >= $minimumTier;
+    }
+
     protected static function newFactory()
     {
         return \Modules\Tenant\Database\Factories\TenantFactory::new();

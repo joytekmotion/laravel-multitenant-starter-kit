@@ -126,10 +126,18 @@ class TenancyServiceProvider extends ServiceProvider
     protected function mapRoutes()
     {
         $this->app->booted(function () {
+            // Tenant web routes
             if (file_exists(base_path('routes/tenant.php'))) {
                 Route::middleware(['web', 'tenancy', 'prevent-central'])
                     ->namespace(static::$controllerNamespace)
                     ->group(base_path('routes/tenant.php'));
+            }
+
+            // Tenant API routes
+            if (file_exists(base_path('routes/api/tenant.php'))) {
+                Route::middleware(['api', 'tenancy', 'prevent-central'])
+                    ->prefix('api')
+                    ->group(base_path('routes/api/tenant.php'));
             }
         });
     }

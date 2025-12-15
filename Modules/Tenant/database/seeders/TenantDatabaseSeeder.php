@@ -11,6 +11,9 @@ class TenantDatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        // $this->call([]);
+        // Seed roles and permissions for each tenant
+        $this->call([
+            RolesAndPermissionsSeeder::class,
+        ]);
     }
 }

@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Testing\DatabaseTestHelper;
 use Illuminate\Console\Command;
 use PDO;
 
@@ -146,16 +147,13 @@ class CleanupTestDatabases extends Command
     protected function getMySQLTestDatabases(): array
     {
         try {
-            $pdo = $this->getMySQLConnection();
-            if (! $pdo) {
-                return [];
-            }
+            $pdo = DatabaseTestHelper::getMySQLPDO();
 
             $databases = [];
             $patterns = [
-                'laravel_testing%',
-                'tenant_test_%',
-                'tenant_template_%',
+                DatabaseTestHelper::DB_PREFIX_LARAVEL_TESTING.'%',
+                DatabaseTestHelper::DB_PREFIX_TENANT_TEST.'%',
+                DatabaseTestHelper::DB_PREFIX_TENANT_TEMPLATE.'%',
             ];
 
             foreach ($patterns as $pattern) {
@@ -218,18 +216,17 @@ class CleanupTestDatabases extends Command
             return 0;
         }
 
-        $pdo = $this->getMySQLConnection();
-        if (! $pdo) {
-            return 0;
-        }
-
         $count = 0;
         foreach ($databases as $db) {
             try {
                 // Validate database name to prevent SQL injection
-                $this->validateDatabaseName($db['name']);
+                if (! DatabaseTestHelper::isValidDatabaseName($db['name'])) {
+                    $this->components->error('Invalid database name: '.$db['name']);
 
-                $pdo->exec('DROP DATABASE IF EXISTS `'.$db['name'].'`');
+                    continue;
+                }
+
+                DatabaseTestHelper::dropDatabaseIfExists($db['name']);
                 $this->components->task('Deleted MySQL database: '.$db['name']);
                 $count++;
             } catch (\Exception $e) {
@@ -275,28 +272,6 @@ class CleanupTestDatabases extends Command
     }
 
     /**
-     * Get MySQL PDO connection
-     */
-    protected function getMySQLConnection(): ?PDO
-    {
-        try {
-            $host = config('database.connections.mysql_testing.host', '127.0.0.1');
-            $port = config('database.connections.mysql_testing.port', '3306');
-            $username = config('database.connections.mysql_testing.username', 'root');
-            $password = config('database.connections.mysql_testing.password', '');
-
-            return new PDO(
-                "mysql:host={$host};port={$port}",
-                $username,
-                $password,
-                [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]
-            );
-        } catch (\Exception $e) {
-            return null;
-        }
-    }
-
-    /**
      * Get database size in bytes
      */
     protected function getDatabaseSize(PDO $pdo, string $dbName): int
@@ -330,20 +305,5 @@ class CleanupTestDatabases extends Command
         $power = min($power, count($units) - 1);
 
         return round($bytes / (1024 ** $power), 2).' '.$units[$power];
-    }
-
-    /**
-     * Validate database name for security (prevent SQL injection)
-     *
-     * @throws \InvalidArgumentException
-     */
-    protected function validateDatabaseName(string $name): void
-    {
-        if (! preg_match('/^[a-zA-Z0-9_-]+$/', $name)) {
-            throw new \InvalidArgumentException("Invalid database name: {$name}");
-        }
-        if (strlen($name) > 64) {
-            throw new \InvalidArgumentException("Database name too long: {$name}");
-        }
     }
 }

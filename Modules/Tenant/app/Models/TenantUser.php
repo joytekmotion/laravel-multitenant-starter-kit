@@ -73,4 +73,20 @@ class TenantUser extends Authenticatable
 
         return parent::getConnectionName();
     }
+
+    /**
+     * Check if user is a tenant admin.
+     */
+    public function isTenantAdmin(): bool
+    {
+        return $this->hasRole('admin');
+    }
+
+    /**
+     * Check if user can perform an action on a resource.
+     */
+    public function canPerform(string $action, string $resource): bool
+    {
+        return $this->hasPermissionTo("{$resource}.{$action}");
+    }
 }
